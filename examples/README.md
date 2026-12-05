@@ -1,0 +1,1 @@
+`test-meet-entry-list.txt` is the demo meet that ships inside the app (made-up swimmers). Paste it into **Events > Import a new list** to try the import, or copy it and replace the names with your team's. See `../docs/ENTRY-LIST-FORMAT.md`.

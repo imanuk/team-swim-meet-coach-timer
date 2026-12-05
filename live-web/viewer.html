@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Live swim times</title>
+<style>
+:root{--bg:#eef3f6;--surface:#fff;--ink:#0c1a24;--muted:#586a76;--line:#d3dde4;--accent:#0b6fb3;--go:#0d8a4f;--stop:#c8322b;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1319;--surface:#13222b;--ink:#e9f2f7;--muted:#8fa5b3;--line:#243a47;--accent:#52b4ff;--go:#2fcf84;--stop:#ff6a60}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:14px 14px 40px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:0}
+.note{font-size:13px;color:var(--muted)} .note.bad{color:var(--stop);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);text-transform:uppercase}
+.name{font-weight:600;line-height:1.25}
+.clock{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.05;margin:4px 0}
+.clock.racing{color:var(--accent)} .clock.done{color:var(--go)}
+ol{margin:6px 0 0;padding-left:22px;color:var(--muted);font-variant-numeric:tabular-nums} ol li b{color:var(--ink);font-weight:600}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-weight:600}
+summary span:last-child{font-variant-numeric:tabular-nums;color:var(--go)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Live swim times</h1>
+  <div class="note" id="status">Loading…</div>
+  <div class="card" id="now" hidden></div>
+  <div id="results"></div>
+</main>
+<script>
+"use strict";
+const MEDLEY=["Backstroke","Breaststroke","Butterfly","Freestyle"];
+const isRelay=e=>/Relay/.test(e.n||"");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fmt(ms){ if(ms==null) return "-"; const t=Math.round(Math.max(0,ms)/10),cs=t%100,s=Math.floor(t/100),m=Math.floor(s/60),ss=s%60; return m>0?m+":"+String(ss).padStart(2,"0")+"."+String(cs).padStart(2,"0"):ss+"."+String(cs).padStart(2,"0"); }
+let state=null, offset=0, fails=0, timer=0, lastOk=0;
+const serverNow=()=>Date.now()+offset;
+async function get(){
+  const r=await fetch("data/state.json?t="+Date.now(),{cache:"no-store"});
+  if(r.status===404) return null;
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const d=r.headers.get("Date"); if(d){ const t=new Date(d).getTime(); if(!isNaN(t)) offset=t-Date.now(); }
+  const j=await r.json(); return j.empty?null:j;
+}
+async function poll(){
+  clearTimeout(timer);
+  if(document.hidden){ timer=setTimeout(poll,5000); return; }
+  try{ state=await get(); fails=0; lastOk=Date.now(); render(); }
+  catch(e){ fails++; renderStatus(); }
+  timer=setTimeout(poll,fails?Math.min(60000,5000*Math.pow(2,fails-1)):5000);
+}
+function renderStatus(){
+  const el=document.getElementById("status");
+  if(fails>=2){ el.textContent="Can't reach the live feed. Times may be out of date."; el.className="note bad"; return; }
+  if(!state){ el.textContent="Waiting for the first time."; el.className="note"; return; }
+  const age=Math.max(0,Math.round((serverNow()-state.receivedAtMs)/1000));
+  el.textContent=age>150?"No update for "+Math.round(age/60)+" min. The timekeeper may be offline.":"Updated "+(age<5?"just now":age+" s ago");
+  el.className="note"+(age>150?" bad":"");
+}
+const who=(e,i)=>(e.sw&&e.sw[isRelay(e)?i:0])||"";
+function legsHtml(e,legs){
+  return "<ol"+(isRelay(e)?"":' style="list-style:none;padding:0"')+">"+legs.map((l,i)=>"<li><b>"+esc(who(e,i))+"</b> "+fmt(l[0])+(isRelay(e)?" <small>(at "+fmt(l[1])+")</small>":"")+"</li>").join("")+"</ol>";
+}
+const ord=n=>n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)]);
+const placeTxt=p=>p?" · our view: "+ord(p):"";
+function render(){
+  renderStatus(); const now=document.getElementById("now"), res=document.getElementById("results");
+  if(!state){ now.hidden=true; res.innerHTML=""; return; }
+  const c=state.current, e=c;
+  if(e&&c.n&&c.status!=="idle"){
+    now.hidden=false;
+    const stale=serverNow()-state.receivedAtMs>150000;
+    now.innerHTML='<div class="kicker">'+(c.status==="done"?"Finished":"Racing now")+" · Event "+e.ev+'</div><div class="name">'+esc(e.n)+'</div><div class="clock '+c.status+'" id="clk">'+fmt(c.elapsedMs)+'</div>'+legsHtml(e,c.legs)+(c.pos?'<div class="note">'+esc(placeTxt(c.pos).slice(3))+'</div>':"");
+    now.dataset.base=c.elapsedMs; now.dataset.recv=state.receivedAtMs; now.dataset.live=(c.status==="racing"&&!stale)?"1":"";
+  } else now.hidden=true;
+  res.innerHTML=state.results.filter(r=>r.final!=null).sort((a,b)=>a.ev-b.ev).map(r=>{ if(!r.n) return ""; return "<details style='margin-bottom:8px'><summary><span>"+r.ev+" · "+esc(r.n)+"</span><span>"+fmt(r.final)+"</span></summary>"+legsHtml(r,r.legs)+(r.pos?'<div class="note" style="margin-top:6px">'+esc(placeTxt(r.pos).slice(3))+'</div>':"")+"</details>"; }).join("");
+}
+setInterval(()=>{ const now=document.getElementById("now"); if(!now.hidden&&now.dataset.live==="1"){ const c=document.getElementById("clk"); if(c) c.textContent=fmt(+now.dataset.base+(serverNow()-(+now.dataset.recv))); } if(state) renderStatus(); },200);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) poll(); });
+poll();
+</script>
+</body>
+</html>

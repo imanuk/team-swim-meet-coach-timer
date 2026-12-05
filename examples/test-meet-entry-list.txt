@@ -1,0 +1,38 @@
+# TEAM SWIM MEET COACH TIMER ENTRY LIST - edit the swimmer lines, keep the layout, then paste into the app (Events tab > Import a new list).
+# Each event = one line: number TAB event name TAB F/M/X TAB Individual or Team
+# followed by ONE line of swimmers separated by ' / '. For relays the order is the swim order (leg 1 first).
+# Lines starting with # are ignored. Do not add blank names; one swimmer name per slot.
+# Made with Team Swim Meet Coach Timer - https://github.com/imanuk/team-swim-meet-coach-timer
+
+1	Female 9-11 50m Freestyle	F	Individual
+Ava Sample
+2	Male/Open 9-11 50m Freestyle	M	Individual
+Alfie Sample
+3	Female 12-13 100m Backstroke	F	Individual
+Jade Sample
+4	Male/Open 12-13 100m Backstroke	M	Individual
+Jack Sample
+5	Female 14-15 200m Individual Medley	F	Individual
+Sofia Sample
+6	Male/Open 14-15 200m Individual Medley	M	Individual
+Theo Sample
+7	Female 9-11 50m Butterfly	F	Individual
+Daisy Sample
+8	Male/Open 9-11 50m Butterfly	M	Individual
+Dan Sample
+9	Female 12-13 100m Breaststroke	F	Individual
+Maya Sample
+10	Male/Open 12-13 100m Breaststroke	M	Individual
+Max Sample
+11	Female 16+ 50m Freestyle	F	Individual
+Demi Sample
+12	Male/Open 16+ 50m Freestyle	M	Individual
+Eli Sample
+13	Female 9-11 4 x 50m Freestyle Relay	F	Team
+Ava Sample / Bella Sample / Chloe Sample / Daisy Sample
+14	Male/Open 12-13 4 x 50m Medley Relay	M	Team
+Ivan Sample / Jack Sample / Kai Sample / Leo Sample
+15	Female 14-15 4 x 50m Medley Relay	F	Team
+Quinn Sample / Ruby Sample / Sofia Sample / Tilly Sample
+16	Mixed Squadron 8 x 50 Freestyle Relay	X	Team
+Yara Sample / Zac Sample / Zoe Sample / Adam Sample / Abi Sample / Bill Sample / Beth Sample / Carl Sample

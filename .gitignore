@@ -1,0 +1,11 @@
+# secrets and build output: never commit these
+*.keystore
+*.jks
+*.apk
+*.idsig
+android/build/
+android/assets/
+live-web/swim-live/
+live-web/swim-live-config.json
+swim-live-config.json
+node_modules/

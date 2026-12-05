@@ -1,0 +1,10 @@
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, nofollow"
+  Header set Cache-Control "no-store, max-age=0"
+</IfModule>
+<IfModule mod_authz_core.c>
+  <FilesMatch "^update-config\.php$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
